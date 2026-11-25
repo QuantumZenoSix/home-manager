@@ -334,6 +334,9 @@ sudo pacman -S --needed --noconfirm wf-recorder
 
 paru --needed --noconfirm -S wl-screenrec  # AUR
 
+# Medical imaging viewer
+yay --needed --noconfirm -S weasis-bin
+
 
 
 # ─────────────────────────────────────────────────────────────────────
