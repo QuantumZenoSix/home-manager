@@ -1,0 +1,2 @@
+https://ntfy.sh/                                # Send notifications
+https://github.com/dani-garcia/vaultwarden      # Bitwarden unfficial server  
