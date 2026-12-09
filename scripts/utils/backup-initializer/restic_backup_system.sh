@@ -1,20 +1,15 @@
 #!/usr/bin/env bash
 
+#REMOTE_SERVER=$(cat /etc/home-manager/remote-server-details.env | xargs)     # home lab server name
 source /etc/home-manager/remote-server-details.env
 SYSTEM_NAME_TAG="system-$(hostname)"
 
 # Restore-test data lives here, not next to the script. The system backup includes it.
 RESTORE_TEST_DIR='/var/lib/restic-backup'
 
-# Important: Essential if running a script via a systemd service
-export HOME=/root
-export XDG_CACHE_HOME=/root/.cache
-export RESTIC_CACHE_DIR=/root/.cache/restic
-mkdir -p "$RESTIC_CACHE_DIR"
+# No need to set a source - source is this system -> /
 
 printf "[START] =>$(date)\n\n"
-
-
 
 # Run one backup at a time. Both backup scripts share this lock, so if the other one is still
 # running, this one waits for it (up to an hour) instead of working on the same repositories at once.
@@ -28,6 +23,9 @@ if ! flock -w 3600 9; then
 fi
 
 
+export HOME=/root
+export XDG_CACHE_HOME=/root/.cache
+export TMPDIR=/var/tmp/restic
 
 
 function backup(){
@@ -111,16 +109,17 @@ function repo_integrity_check(){
 
 	# A plain check builds a fresh temporary metadata cache in TMPDIR. Only the backup drive has room for that,
 	# so with the /var/tmp fallback reuse /root/.cache/restic instead
-	check_opts=""
-	[[ "$TMPDIR" != /mnt/data-backup/restic-tmp ]] && check_opts="--with-cache"
+	#check_opts=""
+	#[[ "$TMPDIR" != /mnt/data-backup/restic-tmp-quark ]] && check_opts="--with-cache"
 
-	if restic check $check_opts; then
+	if restic check --with-cache; then
 		echo "SUCCESS: Repository integrity check passed."
 		curl -s -o /dev/null "http://${REMOTE_SERVER}:3001/api/push/${KUMA_REPOCHECK_KEY}?status=up&msg=OK&ping="
+		echo "[+] made it past the curl..."
 	else
 		exit_status=$?
 		echo "ERROR: Repository integrity check failed (exit code: $exit_status)."
-        exit 1
+		exit 1
 	fi
 }
 
@@ -128,12 +127,16 @@ function set_backup_tmp_dir(){
 
     # /tmp is a small RAM-backed tmpfs, so put restic temp files on the backup drive (restic-tmp is missing when it's unmounted).
     # Otherwise use /var/tmp (on disk, excluded from the system backup), so the B2 run does not depend on the local drive.
-    if [[ -d /mnt/data-backup/restic-tmp ]]; then
-        export TMPDIR=/mnt/data-backup/restic-tmp
-    else
-        export TMPDIR=/var/tmp/restic
-        mkdir -p -m 700 "$TMPDIR"
-    fi
+    export TMPDIR=/var/tmp/restic
+    mkdir -p -m 700 "$TMPDIR"
+
+
+    #if [[ -d /mnt/data-backup/restic-tmp-quark ]]; then
+        #export TMPDIR=/mnt/data-backup/restic-tmp-quark
+    #else
+        #export TMPDIR=/var/tmp/restic
+        #mkdir -p -m 700 "$TMPDIR"
+    #fi
 
 }
 
@@ -144,7 +147,7 @@ function local_backup_tasks(){
 	source /etc/home-manager/kuma.env
 	source /etc/home-manager/restic.env	# Sets RESTIC_REPOSITORY (local)
 
-    set_backup_tmp_dir
+	set_backup_tmp_dir
 
 	# Ensure local destination exists before backing up
 	if [ -d "$RESTIC_REPOSITORY" ]; then
@@ -155,6 +158,7 @@ function local_backup_tasks(){
 		backup
 		prune
 		test_restore
+		echo "[+] Finished local backup"
 	fi
 
 }
@@ -166,14 +170,19 @@ function cloud_backup_tasks(){
 	source /etc/home-manager/kuma-b2.env
 	source /etc/home-manager/restic-b2.env	# Sets RESTIC_REPOSITORY (cloud)
 
-    set_backup_tmp_dir
+	set_backup_tmp_dir
 
 	# Remove stale locks first - check needs a lock too
+	echo "[+] Removing any locks..."
 	restic unlock
+	echo "[+] Finished unlock, checking integtrity..."
 	repo_integrity_check
+	echo "[+] integrity good - running backup..."
 	backup
+	echo "[+] finished backup, running prune..."
 	prune 'extra-retention'
 	test_restore
+	echo "[+] Finished cloud backup"
 }
 
 function main(){
