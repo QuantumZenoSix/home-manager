@@ -472,8 +472,12 @@ if [ "${INSTALL_SUBTYPE}" = "desktop" ]; then
 
     elif [ "${OPTION}" = "cachy" ]; then
 
-        . ./scripts/cachy_os_setup/desktop.sh
-        . ./scripts/cachy_os_setup/housekeeping.sh
+        if [ "${INSTALL_TYPE}" != "cachyconfig" ]; then
+
+            . ./scripts/cachy_os_setup/desktop.sh
+            . ./scripts/cachy_os_setup/housekeeping.sh
+
+        fi
 
         cachy_config_sync
 
@@ -528,11 +532,6 @@ EOF
 fi
 
 
-if [ "${INSTALL_TYPE}" = "cachyconfig" ]; then
-
-        cachy_config_sync
-
-fi
 
 
 printf "\n\n\n"
