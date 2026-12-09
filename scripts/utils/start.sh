@@ -27,6 +27,7 @@ options=(
   "CLI - Nvim config"
   "DSK - Pop! OS"
   "DSK - Cachy OS"
+  "DSK - Cachy OS (dotfile sync only)"
 )
 
 options+=("Quit")
@@ -72,6 +73,12 @@ select choice in "${options[@]}"; do
       break
       ;;
     7)
+      echo ""
+      echo "→ Selected: [desktop] Config only (Cachy OS)"
+      . ./scripts/utils/controller.sh cachyconfig desktop cachy
+      break
+      ;;
+    8)
       echo "Goodbye."
       exit 0
       ;;

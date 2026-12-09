@@ -328,6 +328,35 @@ EOF
 
 }
 
+cachy_config_sync(){
+        # NOTE: PWD MAY BE OFF AT THIS POINT
+        cd ~/.config/home-manager
+
+        # desktop shell: copy niri/noctalia settings
+        cp -r dotfiles/.config/niri/* ~/.config/niri/
+        cp -r dotfiles/.config/noctalia/* ~/.config/noctalia/
+        cp -v ./dotfiles/.local/state/noctalia/settings.toml ~/.local/state/noctalia/settings.toml
+
+        # gui toolkit (qt/gtk)
+        cp -r dotfiles/.config/gtk-3.0/* ~/.config/gtk-3.0/
+        cp -r dotfiles/.config/Kvantum/* ~/.config/Kvantum/
+
+        
+        cp -r dotfiles/.config/shelly/* ~/.config/shelly/
+        cp -r dotfiles/.config/libreoffice/4/* ~/.config/libreoffice/4/
+
+        # display manager: copy theme
+        $SUDO cp ./resources/config_exports/sddm.conf /etc/sddm.conf
+        $SUDO cp -r ./resources/config_exports/usr_share_sddm_themes/* /usr/share/sddm/themes
+
+        # set images
+        mkdir -p $HOME/Pictures/Wallpapers/
+        cp ./assets/wallpapers/rivendell.jpg $HOME/Pictures/Wallpapers/
+        cp ./assets/wallpapers/Book-Tunnel.jpg /home/zeno/Pictures/Book-Tunnel.jpg
+
+}
+
+
 ###########
 # START   #
 ###########
@@ -446,31 +475,7 @@ if [ "${INSTALL_SUBTYPE}" = "desktop" ]; then
         . ./scripts/cachy_os_setup/desktop.sh
         . ./scripts/cachy_os_setup/housekeeping.sh
 
-        # NOTE: PWD MAY BE OFF AT THIS POINT
-        cd ~/.config/home-manager
-
-        # desktop shell: copy niri/noctalia settings
-        cp -r dotfiles/.config/niri/* ~/.config/niri/
-        cp -r dotfiles/.config/noctalia/* ~/.config/noctalia/
-        cp -v ./dotfiles/.local/state/noctalia/settings.toml ~/.local/state/noctalia/settings.toml
-
-        # gui toolkit (qt/gtk)
-        cp -r dotfiles/.config/gtk-3.0/* ~/.config/gtk-3.0/
-        cp -r dotfiles/.config/Kvantum/* ~/.config/Kvantum/
-
-        
-        cp -r dotfiles/.config/shelly/* ~/.config/shelly/
-        cp -r dotfiles/.config/libreoffice/4/* ~/.config/libreoffice/4/
-
-        # display manager: copy theme
-        $SUDO cp ./resources/config_exports/sddm.conf /etc/sddm.conf
-        $SUDO cp -r ./resources/config_exports/usr_share_sddm_themes/* /usr/share/sddm/themes
-
-        # set images
-        mkdir -p $HOME/Pictures/Wallpapers/
-        cp ./assets/wallpapers/rivendell.jpg $HOME/Pictures/Wallpapers/
-        cp ./assets/wallpapers/Book-Tunnel.jpg /home/zeno/Pictures/Book-Tunnel.jpg
-
+        cachy_config_sync
 
     fi
 
@@ -521,6 +526,14 @@ EOF
 
 
 fi
+
+
+if [ "${INSTALL_TYPE}" = "cachyconfig" ]; then
+
+        cachy_config_sync
+
+fi
+
 
 printf "\n\n\n"
 echo "# ────────────────────────────────────────────────"
